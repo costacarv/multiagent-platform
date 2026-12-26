@@ -9,7 +9,7 @@ resource "aws_ecr_repository" "app_repos" {
   force_delete         = true
 
   image_scanning_configuration {
-    scan_on_push = true # Habilita varredura nativa de vulnerabilidades no push
+    scan_on_push = true # Enables native vulnerability scanning on push
   }
 }
 
@@ -22,7 +22,7 @@ resource "aws_ecr_lifecycle_policy" "cleanup_policy" {
     rules = [
       {
         rulePriority = 1
-        description  = "Remove imagens sem tag apos 1 dia"
+        description  = "Remove untagged images after 1 day"
         selection = {
           tagStatus   = "untagged"
           countType   = "sinceImagePushed"
@@ -35,7 +35,7 @@ resource "aws_ecr_lifecycle_policy" "cleanup_policy" {
       },
       {
         rulePriority = 2
-        description  = "Mantem apenas as 5 imagens mais recentes"
+        description  = "Keep only the 5 most recent images"
         selection = {
           tagStatus   = "any"
           countType   = "imageCountMoreThan"

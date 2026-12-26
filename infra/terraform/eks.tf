@@ -3,7 +3,7 @@ module "eks" {
   version = "~> 20.24"
 
   cluster_name    = var.cluster_name
-  cluster_version = "1.31"
+  cluster_version = "1.35"
 
   cluster_endpoint_public_access           = true
   enable_cluster_creator_admin_permissions = true
@@ -23,6 +23,7 @@ module "eks" {
     general = {
       name           = "workers-general"
       instance_types = ["t3.micro"]
+      ami_type       = "AL2023_x86_64_STANDARD"
       min_size       = 1
       max_size       = 2
       desired_size   = 2

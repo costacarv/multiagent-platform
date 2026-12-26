@@ -31,31 +31,31 @@ def _get_llm() -> ChatGroq:
 
 
 def supervisor_node(state: DueDiligenceState) -> Dict[str, Any]:
-    """Agente Supervisor: decide qual especialista acionar ou se já pode consolidar."""
+    """Supervisor Agent: decides which specialist to invoke or whether to consolidate."""
     start = time.time()
     iterations = state.get("iteration_count", 0) + 1
     has_financials = bool(state.get("financial_data"))
     fin_done = bool(state.get("financial_report"))
     reg_done = bool(state.get("regulatory_report"))
 
-    # Roteamento determinístico aliado ao estado para garantir previsibilidade e zero loops
+    # Deterministic state-based routing to ensure predictability and zero loops
     if iterations > 5:
         decision = "compliance_reviewer"
-        reason = "Limite de iterações atingido; encaminhando para consolidação."
+        reason = "Iteration limit reached; routing to final consolidation."
     elif has_financials and not fin_done:
         decision = "financial_analyst"
-        reason = "Dados financeiros detectados; acionando Analista Quantitativo."
+        reason = "Financial data detected; invoking Financial Analyst."
     elif not reg_done:
         decision = "regulatory_researcher"
-        reason = "Necessário verificar riscos normativos; acionando Pesquisador Regulatório."
+        reason = "Regulatory risk check required; invoking Regulatory Researcher."
     else:
         decision = "compliance_reviewer"
-        reason = "Análises financeira e regulatória concluídas; encaminhando para Auditoria Final."
+        reason = "Financial and regulatory analyses completed; routing to Final Audit."
 
     trace = list(state.get("execution_trace", []))
     trace.append({
         "agent": "Supervisor (Router)",
-        "action": f"Roteou para -> {decision}",
+        "action": f"Routed to -> {decision}",
         "details": reason,
         "latency_ms": round((time.time() - start) * 1000, 2)
     })
@@ -68,28 +68,28 @@ def supervisor_node(state: DueDiligenceState) -> Dict[str, Any]:
 
 
 def financial_analyst_node(state: DueDiligenceState) -> Dict[str, Any]:
-    """Agente Analista Financeiro: executa ferramentas matemáticas e interpreta riscos."""
+    """Financial Analyst Agent: executes quantitative tools and interprets risks."""
     start = time.time()
     metrics = evaluate_financial_health(state.get("financial_data", {}))
     llm = _get_llm()
 
     prompt = (
-        f"Empresa analisada: {state['company_name']}\n"
-        f"Contexto da operação: {state['request_context']}\n"
-        f"Métricas calculadas via ferramenta: {json.dumps(metrics, ensure_ascii=False)}\n\n"
-        "Redija um parecer técnico objetivo (máximo 2 parágrafos) avaliando a saúde financeira e os alertas."
+        f"Company analyzed: {state['company_name']}\n"
+        f"Transaction context: {state['request_context']}\n"
+        f"Metrics calculated via tool: {json.dumps(metrics, ensure_ascii=False)}\n\n"
+        "Write an objective technical assessment (maximum 2 paragraphs) evaluating financial health and risk flags."
     )
 
     response = llm.invoke([
-        SystemMessage(content="Você é um Analista Financeiro Sênior especializado em Due Diligence e M&A."),
+        SystemMessage(content="You are a Senior Financial Analyst specializing in Due Diligence and M&A."),
         HumanMessage(content=prompt)
     ])
 
     trace = list(state.get("execution_trace", []))
     trace.append({
         "agent": "Financial Analyst",
-        "action": "Executou evaluate_financial_health() + Análise LLM",
-        "details": f"Alertas identificados: {len(metrics['alertas_quantitativos'])}",
+        "action": "Executed evaluate_financial_health() + LLM Analysis",
+        "details": f"Flags identified: {len(metrics['quantitative_flags'])}",
         "latency_ms": round((time.time() - start) * 1000, 2)
     })
 
@@ -100,29 +100,29 @@ def financial_analyst_node(state: DueDiligenceState) -> Dict[str, Any]:
 
 
 def regulatory_researcher_node(state: DueDiligenceState) -> Dict[str, Any]:
-    """Agente Pesquisador Regulatório: consulta base normativa e avalia exposição legal."""
+    """Regulatory Researcher Agent: queries the regulatory knowledge base and evaluates legal exposure."""
     start = time.time()
     query_text = f"{state['company_name']} {state['request_context']}"
     policies = search_regulatory_policies(query_text)
     llm = _get_llm()
 
     prompt = (
-        f"Empresa analisada: {state['company_name']}\n"
-        f"Contexto da operação: {state['request_context']}\n"
-        f"Normativos aplicáveis recuperados: {json.dumps(policies, ensure_ascii=False)}\n\n"
-        "Avalie os riscos regulatórios e jurídicos aplicáveis em até 2 parágrafos objetivos."
+        f"Company analyzed: {state['company_name']}\n"
+        f"Transaction context: {state['request_context']}\n"
+        f"Applicable regulations retrieved: {json.dumps(policies, ensure_ascii=False)}\n\n"
+        "Assess the applicable regulatory and legal risks in up to 2 objective paragraphs."
     )
 
     response = llm.invoke([
-        SystemMessage(content="Você é um Especialista Regulatório e Jurídico Corporativo."),
+        SystemMessage(content="You are a Corporate Regulatory and Legal Specialist."),
         HumanMessage(content=prompt)
     ])
 
     trace = list(state.get("execution_trace", []))
     trace.append({
         "agent": "Regulatory Researcher",
-        "action": "Executou search_regulatory_policies() + Análise LLM",
-        "details": f"{len(policies)} normativos recuperados",
+        "action": "Executed search_regulatory_policies() + LLM Analysis",
+        "details": f"{len(policies)} regulations retrieved",
         "latency_ms": round((time.time() - start) * 1000, 2)
     })
 
@@ -133,34 +133,39 @@ def regulatory_researcher_node(state: DueDiligenceState) -> Dict[str, Any]:
 
 
 def compliance_reviewer_node(state: DueDiligenceState) -> Dict[str, Any]:
-    """Agente Revisor de Compliance: audita os relatórios anteriores e emite o veredito final."""
+    """Compliance Reviewer Agent: audits prior reports and issues the final verdict."""
     start = time.time()
     llm = _get_llm()
 
-    fin_section = state.get("financial_report") or "Nenhum dado financeiro foi submetido para cálculo."
-    reg_section = state.get("regulatory_report") or "Nenhuma análise regulatória disponível."
+    fin_section = state.get("financial_report") or "No financial data was submitted for calculation."
+    reg_section = state.get("regulatory_report") or "No regulatory analysis available."
 
     prompt = (
-        f"Empresa: {state['company_name']}\n"
-        f"Operação: {state['request_context']}\n\n"
-        f"--- PARECER FINANCEIRO ---\n{fin_section}\n\n"
-        f"--- PARECER REGULATÓRIO ---\n{reg_section}\n\n"
-        "Consolide um Relatório Executivo de Due Diligence contendo:\n"
-        "1. Classificação Geral de Risco (BAIXO, MÉDIO ou ALTO)\n"
-        "2. Síntese dos Principais Riscos\n"
-        "3. Recomendações de Mitigação antes da assinatura do contrato."
+        f"Company: {state['company_name']}\n"
+        f"Transaction: {state['request_context']}\n\n"
+        f"--- FINANCIAL ASSESSMENT ---\n{fin_section}\n\n"
+        f"--- REGULATORY ASSESSMENT ---\n{reg_section}\n\n"
+        "Consolidate an Executive Due Diligence Report containing:\n"
+        "1. Overall Risk Rating (LOW, MEDIUM, or HIGH)\n"
+        "2. Summary of Key Risks\n"
+        "3. Mitigation Recommendations prior to contract signing."
     )
 
     response = llm.invoke([
-        SystemMessage(content="Você é o Diretor de Compliance e Risco. Seja rigoroso, imparcial e baseado exclusivamente nos pareceres fornecidos."),
+        SystemMessage(
+            content=(
+                "You are the Chief Compliance and Risk Officer. "
+                "Be rigorous, impartial, and rely strictly on the provided assessments."
+            )
+        ),
         HumanMessage(content=prompt)
     ])
 
     trace = list(state.get("execution_trace", []))
     trace.append({
         "agent": "Compliance Reviewer",
-        "action": "Consolidou pareceres e emitiu veredito final",
-        "details": "Auditoria de consistência concluída",
+        "action": "Consolidated assessments and issued final verdict",
+        "details": "Consistency audit completed",
         "latency_ms": round((time.time() - start) * 1000, 2)
     })
 

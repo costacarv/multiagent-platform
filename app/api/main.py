@@ -22,10 +22,13 @@ app = FastAPI(
 
 API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False)
 
-WORKFLOW_RUNS = prom.Counter("multiagent_workflows_total", "Total de análises multi-agente executadas")
+WORKFLOW_RUNS = prom.Counter(
+    "multiagent_workflows_total",
+    "Total multi-agent analyses executed"
+)
 WORKFLOW_LATENCY = prom.Histogram(
     "multiagent_workflow_latency_seconds",
-    "Latência total do grafo multi-agente",
+    "Total latency of the multi-agent graph",
     buckets=[0.5, 1.0, 2.5, 5.0, 10.0, 20.0, 30.0]
 )
 
@@ -33,9 +36,9 @@ WORKFLOW_LATENCY = prom.Histogram(
 def verify_api_key(api_key: str = Security(API_KEY_HEADER)) -> str:
     expected = os.getenv("API_KEY")
     if not expected:
-        raise HTTPException(status_code=500, detail="API_KEY não configurada no servidor.")
+        raise HTTPException(status_code=500, detail="API_KEY is not configured on the server.")
     if not api_key or not secrets.compare_digest(api_key, expected):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Chave de API inválida.")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key.")
     return api_key
 
 
@@ -88,10 +91,10 @@ def run_due_diligence(payload: DueDiligenceRequest):
             "execution_trace": result["execution_trace"]
         }
     except Exception as e:
-        logger.error(f"Falha na execução do grafo multi-agente: {e}", exc_info=True)
+        logger.error(f"Multi-agent graph execution failed: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
-            detail="Erro interno ao processar a análise multi-agente."
+            detail="Internal error while processing the multi-agent analysis."
         )
 
 

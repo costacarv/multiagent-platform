@@ -1,67 +1,78 @@
 # app/agents/tools.py
-from typing import Dict, Any, List
-
-# app/agents/tools.py
 import unicodedata
 from typing import Dict, Any, List
 
 
 def _normalize_text(text: str) -> str:
-    """Remove acentos e converte para minúsculas para comparação consistente."""
+    """Remove accents and convert to lowercase for consistent matching."""
     nfkd = unicodedata.normalize("NFKD", text.lower())
     return "".join(char for char in nfkd if not unicodedata.combining(char))
 
+
 def evaluate_financial_health(financials: Dict[str, float]) -> Dict[str, Any]:
-    """Calcula indicadores de liquidez, alavancagem e margem operacional."""
-    revenue = financials.get("receita_anual", 0.0)
+    """Calculate liquidity, leverage, and operating margin indicators."""
+    revenue = financials.get("annual_revenue", 0.0)
     ebitda = financials.get("ebitda", 0.0)
-    total_debt = financials.get("divida_total", 0.0)
-    equity = financials.get("patrimonio_liquido", 1.0) or 1.0
-    current_assets = financials.get("ativo_circulante", 0.0)
-    current_liabilities = financials.get("passivo_circulante", 1.0) or 1.0
+    total_debt = financials.get("total_debt", 0.0)
+    equity = financials.get("equity", 1.0) or 1.0
+    current_assets = financials.get("current_assets", 0.0)
+    current_liabilities = financials.get("current_liabilities", 1.0) or 1.0
 
     ebitda_margin = round((ebitda / revenue) * 100, 2) if revenue > 0 else 0.0
     debt_to_equity = round(total_debt / equity, 2)
-    current_liquidity = round(current_assets / current_liabilities, 2)
-    net_debt_ebitda = round(total_debt / ebitda, 2) if ebitda > 0 else 99.0
+    current_ratio = round(current_assets / current_liabilities, 2)
+    debt_to_ebitda = round(total_debt / ebitda, 2) if ebitda > 0 else 99.0
 
     flags: List[str] = []
-    if current_liquidity < 1.0:
-        flags.append("Liquidez corrente abaixo de 1.0 (risco de caixa no curto prazo).")
+    if current_ratio < 1.0:
+        flags.append("Current ratio below 1.0 (short-term liquidity risk).")
     if debt_to_equity > 2.0:
-        flags.append("Alavancagem elevada (Dívida/Patrimônio Líquido > 2.0).")
-    if net_debt_ebitda > 3.5:
-        flags.append("Relação Dívida/EBITDA crítica (> 3.5x).")
+        flags.append("High leverage (Debt-to-Equity > 2.0).")
+    if debt_to_ebitda > 3.5:
+        flags.append("Critical Debt-to-EBITDA ratio (> 3.5x).")
     if ebitda_margin < 10.0:
-        flags.append("Margem EBITDA comprimida (< 10%).")
+        flags.append("Compressed EBITDA margin (< 10%).")
 
     return {
-        "margem_ebitda_pct": ebitda_margin,
-        "divida_sobre_pl": debt_to_equity,
-        "liquidez_corrente": current_liquidity,
-        "divida_sobre_ebitda": net_debt_ebitda,
-        "alertas_quantitativos": flags if flags else ["Indicadores dentro dos parâmetros saudáveis."]
+        "ebitda_margin_pct": ebitda_margin,
+        "debt_to_equity": debt_to_equity,
+        "current_ratio": current_ratio,
+        "debt_to_ebitda": debt_to_ebitda,
+        "quantitative_flags": flags if flags else ["Indicators within healthy parameters."]
     }
 
 
 def search_regulatory_policies(query: str) -> List[str]:
-    """Simula busca vetorial (Qdrant) em normativos de Compliance, LGPD e CVM."""
+    """Simulate vector search (Qdrant) across Compliance, LGPD, and CVM regulations."""
     knowledge_base = [
         {
-            "tags": ["dados", "lgpd", "vazamento", "privacidade", "clientes", "tecnologia"],
-            "rule": "Lei 13.709/2018 (LGPD) Art. 46 e 52: Empresas que tratam dados pessoais sem criptografia ou registro de incidentes estão sujeitas a multas de até 2% do faturamento (limite de R$ 50 milhões por infração)."
+            "tags": ["data", "lgpd", "breach", "privacy", "customer", "customers", "technology"],
+            "rule": (
+                "Law 13,709/2018 (LGPD) Arts. 46 & 52: Companies processing personal data without "
+                "encryption or incident logging face fines of up to 2% of revenue "
+                "(capped at BRL 50 million per violation)."
+            )
         },
         {
-            "tags": ["divida", "credito", "balanco", "auditoria", "cvm", "governanca", "fusao"],
-            "rule": "Resolução CVM 80/2022 & Lei das S.A.: Passivos contingentes não divulgados em operações de M&A ou emissão de dívida acarretam responsabilidade solidária dos administradores."
+            "tags": ["debt", "credit", "balance", "audit", "cvm", "governance", "merger", "acquisition"],
+            "rule": (
+                "CVM Resolution 80/2022 & Brazilian Corporations Law: Undisclosed contingent liabilities "
+                "in M&A transactions or debt issuances result in joint and several liability for executives."
+            )
         },
         {
-            "tags": ["ambiental", "esg", "licenca", "ibama", "industria", "multa"],
-            "rule": "Lei 9.605/1998 (Crimes Ambientais): Operações sem licenciamento ambiental válido implicam embargo imediato das atividades e bloqueio de linhas de crédito público."
+            "tags": ["environmental", "esg", "license", "permit", "ibama", "industry", "fine"],
+            "rule": (
+                "Law 9,605/1998 (Environmental Crimes Law): Operations without valid environmental permits "
+                "lead to immediate suspension of activities and suspension of public credit lines."
+            )
         },
         {
-            "tags": ["corrupcao", "licitacao", "governo", "compliance", "anticorrupcao", "contrato"],
-            "rule": "Lei 12.846/2013 (Lei Anticorrupção): A ausência de programa de integridade efetivo agrava sanções administrativas em contratos com o setor público."
+            "tags": ["corruption", "bidding", "procurement", "government", "public", "compliance", "anti-corruption", "anticorruption", "contract"],
+            "rule": (
+                "Law 12,846/2013 (Anti-Corruption Law): Lack of an effective integrity program "
+                "aggravates administrative sanctions in contracts with the public sector."
+            )
         }
     ]
 

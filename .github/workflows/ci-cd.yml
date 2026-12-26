@@ -42,10 +42,10 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout do repositório
+      - name: Repository checkout
         uses: actions/checkout@v4
 
-      - name: Configurar credenciais AWS
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -56,7 +56,7 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build e Push da API (FastAPI)
+      - name: Build and Push of API (FastAPI)
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
@@ -64,7 +64,7 @@ jobs:
           docker build -t $ECR_REGISTRY/$ECR_API_REPO:$IMAGE_TAG .
           docker push $ECR_REGISTRY/$ECR_API_REPO:$IMAGE_TAG
 
-      - name: Build e Push do Front-end (Streamlit)
+      - name: Build and Push on Front-end (Streamlit)
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
@@ -72,11 +72,11 @@ jobs:
           docker build -t $ECR_REGISTRY/$ECR_FRONTEND_REPO:$IMAGE_TAG ./app/frontend
           docker push $ECR_REGISTRY/$ECR_FRONTEND_REPO:$IMAGE_TAG
 
-      - name: Configurar kubeconfig para o EKS
+      - name: Configure kubeconfig for EKS
         run: |
           aws eks update-kubeconfig --region ${{ env.AWS_REGION }} --name ${{ env.EKS_CLUSTER_NAME }}
 
-      - name: Deploy no EKS via Helm
+      - name: Deploy to EKS via Helm
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}

@@ -1,17 +1,17 @@
 variable "aws_region" {
-  description = "Região AWS onde a infraestrutura será criada"
+  description = "AWS region where the infrastructure will be created"
   type        = string
   default     = "us-east-1"
 }
 
 variable "environment" {
-  description = "Ambiente de implantação"
+  description = "Deployment environment"
   type        = string
   default     = "prod"
 }
 
 variable "cluster_name" {
-  description = "Nome do cluster Amazon EKS"
+  description = "Amazon EKS cluster name"
   type        = string
   default     = "multiagent-eks-cluster"
 }

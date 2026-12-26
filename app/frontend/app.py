@@ -18,44 +18,47 @@ API_URL = os.getenv("API_URL", "http://localhost:8000")
 API_KEY = os.getenv("API_KEY", "")
 
 st.title("🏢 Enterprise Multi-Agent Risk Platform — v2.0 (CI/CD)")
-st.caption("Orquestração LangGraph • Supervisor + Analista Financeiro + Pesquisador Regulatório + Revisor de Compliance")
+st.caption("LangGraph Orchestration • Supervisor + Financial Analyst + Regulatory Researcher + Compliance Reviewer")
 
 with st.form("due_diligence_form"):
     col1, col2 = st.columns([1, 1])
 
     with col1:
-        company_name = st.text_input("Nome da Empresa Alvo", value="NovaTech Pagamentos S.A.")
+        company_name = st.text_input("Target Company Name", value="NovaTech Payments S.A.")
         request_context = st.text_area(
-            "Escopo da Análise / Contexto da Operação",
-            value="Aquisição de 60% de participação societária. A empresa opera plataforma de crédito digital com grande base de dados de clientes e busca expandir contratos com órgãos públicos.",
+            "Analysis Scope / Transaction Context",
+            value=(
+                "Acquisition of a 60% equity stake. The company operates a digital credit platform "
+                "with a large customer database and plans to expand contracts with government agencies."
+            ),
             height=140
         )
 
     with col2:
         default_financials = {
-            "receita_anual": 18000000.0,
+            "annual_revenue": 18000000.0,
             "ebitda": 1500000.0,
-            "divida_total": 7200000.0,
-            "patrimonio_liquido": 3000000.0,
-            "ativo_circulante": 2100000.0,
-            "passivo_circulante": 2500000.0
+            "total_debt": 7200000.0,
+            "equity": 3000000.0,
+            "current_assets": 2100000.0,
+            "current_liabilities": 2500000.0
         }
         financial_input = st.text_area(
-            "Indicadores Financeiros (JSON opcional)",
+            "Financial Indicators (optional JSON)",
             value=json.dumps(default_financials, indent=2),
             height=195
         )
 
-    submitted = st.form_submit_button("🚀 Iniciar Análise Multi-Agente", use_container_width=True)
+    submitted = st.form_submit_button("🚀 Start Multi-Agent Analysis", use_container_width=True)
 
 if submitted:
     try:
         financial_data = json.loads(financial_input) if financial_input.strip() else {}
     except json.JSONDecodeError:
-        st.error("⚠️ O campo de indicadores financeiros não contém um JSON válido.")
+        st.error("⚠️ The financial indicators field does not contain valid JSON.")
         st.stop()
 
-    with st.spinner("Agentes colaborando na análise de risco..."):
+    with st.spinner("Agents collaborating on risk analysis..."):
         try:
             response = requests.post(
                 f"{API_URL}/analyze",
@@ -71,29 +74,29 @@ if submitted:
             if response.status_code == 200:
                 data = response.json()
 
-                st.subheader("📋 Parecer Executivo Consolidado (Compliance Reviewer)")
+                st.subheader("📋 Consolidated Executive Verdict (Compliance Reviewer)")
                 st.markdown(data["final_verdict"])
 
                 st.divider()
                 col_fin, col_reg = st.columns(2)
                 with col_fin:
-                    st.subheader("📊 Parecer Financeiro")
-                    st.info(data["financial_report"] or "Não aplicável.")
+                    st.subheader("📊 Financial Assessment")
+                    st.info(data["financial_report"] or "Not applicable.")
                 with col_reg:
-                    st.subheader("⚖️ Parecer Regulatório")
-                    st.info(data["regulatory_report"] or "Não aplicável.")
+                    st.subheader("⚖️ Regulatory Assessment")
+                    st.info(data["regulatory_report"] or "Not applicable.")
 
                 st.divider()
-                st.subheader("🔍 Rastreabilidade da Orquestração (Execution Trace)")
+                st.subheader("🔍 Orchestration Traceability (Execution Trace)")
                 for idx, step in enumerate(data.get("execution_trace", []), 1):
                     st.markdown(
-                        f"**Passo {idx} — `{step['agent']}`** ({step['latency_ms']} ms): "
+                        f"**Step {idx} — `{step['agent']}`** ({step['latency_ms']} ms): "
                         f"{step['action']} — *{step['details']}*"
                     )
             else:
-                logger.error(f"Erro HTTP {response.status_code}: {response.text}")
-                st.error("⚠️ Não foi possível concluir a análise no momento. Verifique os logs.")
+                logger.error(f"HTTP error {response.status_code}: {response.text}")
+                st.error("⚠️ Unable to complete the analysis at this time. Please check the logs.")
 
         except requests.exceptions.RequestException as e:
-            logger.error(f"Falha de comunicação com a API: {e}")
-            st.error("⚠️ Serviço temporariamente indisponível. Tente novamente em instantes.")
+            logger.error(f"API communication failure: {e}")
+            st.error("⚠️ Service temporarily unavailable. Please try again shortly.")
