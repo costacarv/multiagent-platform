@@ -4,7 +4,7 @@ metadata:
   name: {{ .Values.frontend.name }}
   namespace: {{ .Values.namespace }}
   annotations:
-    service.beta.kubernetes.io/aws-load-balancer-subnets: "subnet-05777e1025aa11579,subnet-05fe2ad3405e9995b"
+    service.beta.kubernetes.io/aws-load-balancer-subnets: "subnet-04ba33863fafa42f8,subnet-0be25c3a01eb766d7"
 spec:
   type: {{ .Values.frontend.serviceType }}
   selector:
